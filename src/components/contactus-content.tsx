@@ -37,6 +37,10 @@ export function ContactUsContent() {
               <td className="px-4 py-2 border border-gray-300 dark:border-gray-600 align-top"><strong>24 August 2026</strong></td>
               <td className="px-4 py-2 border border-gray-300 dark:border-gray-600">Implemented Medicare & IRMAA calculations</td>
             </tr>
+            <tr className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
+              <td className="px-4 py-2 border border-gray-300 dark:border-gray-600 align-top"><strong>10 December 2026</strong></td>
+              <td className="px-4 py-2 border border-gray-300 dark:border-gray-600">Updated tax brackets, IRMAA brackets, and ACA subsidy percentages for 2027</td>
+            </tr>
             {/* You can add more rows here for future versions */}
           </tbody>
         </table>
