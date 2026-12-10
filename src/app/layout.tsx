@@ -4,7 +4,7 @@ import type {Metadata} from 'next';
 import {Geist, Geist_Mono} from 'next/font/google';
 import { Inter } from 'next/font/google';
 import './globals.css';
-import { useState } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import { DisclaimerContent } from '@/components/disclaimer-content'; // Import the new component
 import { PrivacyContent } from '@/components/privacy-content'; // Import the new PrivacyContent component
 import { FundamentalsContent } from '@/components/fundamentals-content'; // Import the new component
@@ -45,83 +45,70 @@ function SmallScreenMessage() {
   );
 }
 
-function OverviewModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  if (!isOpen) return null;
+function InfoModal({
+  isOpen,
+  onClose,
+  title,
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isOpen) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isOpen]);
+
+  // Fallback for browsers without native closedby support (e.g., Safari)
+  const handleDialogClick = (event: React.MouseEvent<HTMLDialogElement>) => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+    if (event.target !== dialog) return;
+
+    const rect = dialog.getBoundingClientRect();
+    const isDialogContent =
+      rect.top <= event.clientY &&
+      event.clientY <= rect.top + rect.height &&
+      rect.left <= event.clientX &&
+      event.clientX <= rect.left + rect.width;
+
+    if (!isDialogContent) {
+      dialog.close();
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg shadow-lg p-10 w-11/12 max-w-5xl h-5/6 overflow-auto relative">
-        <button
-          className="absolute top-2 right-2 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
-          onClick={onClose}
-        >
-          Close
-        </button>
-        <h2 className="text-2xl font-bold mb-4 mt-0">Overview</h2>
-        <DisclaimerContent />
-        {/* <p className="text-gray-700">
-          This is a brief description of the application. You can include details about the
-          purpose, features, and how to use the app.
-        </p> */}
-      </div>
-    </div>
-  );
-}
-
-function MathematicsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg shadow-lg p-10 w-11/12 max-w-5xl h-5/6 overflow-auto relative">
-        <button
-          className="absolute top-2 right-2 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
-          onClick={onClose}
-        >
-          Close
-        </button>
-        <h2 className="text-2xl font-bold mb-4 mt-0">Fundamentals</h2>
-        <FundamentalsContent />
-      </div>
-    </div>
-  );
-}
-
-function PrivacyModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg shadow-lg p-10 w-11/12 max-w-5xl h-5/6 overflow-auto relative">
-        <button
-          className="absolute top-2 right-2 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
-          onClick={onClose}
-        >
-          Close
-        </button>
-        <h2 className="text-2xl font-bold mb-4 mt-0">Privacy</h2>
-        <PrivacyContent />
-      </div>
-    </div>
-  );
-}
-
-function ContactUsModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  if (!isOpen) return null;
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="p-10 bg-white rounded-lg shadow-lg w-11/12 max-w-5xl h-5/6 overflow-auto relative">
-        <button
-          className="absolute top-2 right-2 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
-          onClick={onClose}
-        >
-          Close
-        </button>
-        <h2 className="text-2xl font-bold mb-4 mt-0">About</h2>
-        <ContactUsContent />
-      </div>
-    </div>
+    <dialog
+      ref={dialogRef}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={handleDialogClick}
+      className="bg-white rounded-lg shadow-lg p-10 w-11/12 max-w-5xl h-5/6 overflow-auto relative border-0 backdrop:bg-black/50"
+    >
+      <button
+        type="button"
+        className="absolute top-2 right-2 bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600"
+        onClick={() => dialogRef.current?.close()}
+      >
+        Close
+      </button>
+      <h2 id={titleId} className="text-2xl font-bold mb-4 mt-0">{title}</h2>
+      {children}
+    </dialog>
   );
 }
 
@@ -221,10 +208,18 @@ export default function RootLayout({
               </div>
             </footer>
           </div> {/* Corresponds to layout-container */}
-        <OverviewModal isOpen={isOverviewOpen} onClose={() => setIsOverviewOpen(false)} />
-        <MathematicsModal isOpen={isMathematicsOpen} onClose={() => setIsMathematicsOpen(false)} />
-        <PrivacyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
-        <ContactUsModal isOpen={isContactUsOpen} onClose={() => setIsContactUsOpen(false)} />
+        <InfoModal isOpen={isOverviewOpen} onClose={() => setIsOverviewOpen(false)} title="Overview">
+          <DisclaimerContent />
+        </InfoModal>
+        <InfoModal isOpen={isMathematicsOpen} onClose={() => setIsMathematicsOpen(false)} title="Fundamentals">
+          <FundamentalsContent />
+        </InfoModal>
+        <InfoModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} title="Privacy">
+          <PrivacyContent />
+        </InfoModal>
+        <InfoModal isOpen={isContactUsOpen} onClose={() => setIsContactUsOpen(false)} title="About">
+          <ContactUsContent />
+        </InfoModal>
         </div> {/* Corresponds to main-app-container */}
     </body>
     </html>
