@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from "react";
 import * as d3 from "d3";
+import "d3-transition";
 import { DrawdownPlanYear, FederalTaxData, StateTaxData, TaxBracketTuple } from "@/services/drawdown-plan";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
