@@ -41,6 +41,10 @@ export function ContactUsContent() {
               <td className="px-4 py-2 border border-gray-300 dark:border-gray-600 align-top"><strong>10 December 2026</strong></td>
               <td className="px-4 py-2 border border-gray-300 dark:border-gray-600">Updated tax brackets, IRMAA brackets, and ACA subsidy percentages for 2027; added OBBBA temporary senior bonus deduction (2025–2028) with MAGI phase-out</td>
             </tr>
+            <tr className="bg-white border-b dark:bg-gray-800 dark:border-gray-700">
+              <td className="px-4 py-2 border border-gray-300 dark:border-gray-600 align-top"><strong>11 December 2026</strong></td>
+              <td className="px-4 py-2 border border-gray-300 dark:border-gray-600">Added option to submit form data for investigation when a calculation error occurs or no feasible plan is found</td>
+            </tr>
             {/* You can add more rows here for future versions */}
           </tbody>
         </table>

@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sidebar";
 import { DisclaimerContent } from '@/components/disclaimer-content';
 import { DrawdownPlanForm } from "@/components/drawdown-plan-form";
-import { calculateDrawdownPlan, DrawdownPlanInput, DrawdownPlanYear, DrawdownPlanResponse, FederalTaxData, StateTaxData } from "@/services/drawdown-plan";
+import { calculateDrawdownPlan, DrawdownPlanError, DrawdownPlanInput, DrawdownPlanYear, DrawdownPlanResponse, FederalTaxData, reportInfeasiblePlan, StateTaxData } from "@/services/drawdown-plan";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,9 @@ function AppContent() {
   const [federalTaxData, setFederalTaxData] = useState<FederalTaxData | null>(null);
   const [stateTaxData, setStateTaxData] = useState<StateTaxData | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isInfeasibleError, setIsInfeasibleError] = useState<boolean>(false);
+  const [lastSubmittedPayload, setLastSubmittedPayload] = useState<Record<string, unknown> | null>(null);
+  const [reportStatus, setReportStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const pageRef = useRef<HTMLDivElement>(null);
 
   const { setOpen, toggleSidebar } = useSidebar();
@@ -76,6 +79,8 @@ function AppContent() {
   const handleSubmit = async (input: DrawdownPlanInput) => {
     // console.log(input);
     setErrorMessage(null); // Clear any previous error messages
+    setIsInfeasibleError(false);
+    setReportStatus('idle');
     const apiPayload = {
       arguments: {
         allow_conversions: input.roth_conversion_preference === "anytime",
@@ -132,6 +137,7 @@ function AppContent() {
     };
 
     // console.log("Submitting payload:", apiPayload); // For debugging
+    setLastSubmittedPayload(apiPayload);
     setLoading(true);
     try {
       // The 'input' to calculateDrawdownPlan should now be the apiPayload
@@ -174,17 +180,38 @@ function AppContent() {
       setFederalTaxData(null); // Clear federal tax data on error
       setStateTaxData(null); // Clear state tax data on error
       console.error("Failed to calculate drawdown plan:", error); // This is line 544
-      let displayError = "An error occurred while calculating the drawdown plan. Please check your inputs or try again later.";
-      if (error instanceof Error && error.message) {
-        // You could potentially parse error.message if it contains user-friendly info
-        // For now, we'll stick to a generic message or append for debugging:
-        // displayError += ` (Details: ${error.message})`;
+      if (error instanceof DrawdownPlanError && (error.status === 422 || error.status === 500)) {
+        setIsInfeasibleError(true);
+        setErrorMessage("No feasible plan found.");
+      } else {
+        setIsInfeasibleError(false);
+        const displayError = "An error occurred while calculating the drawdown plan. Please check your inputs or try again later.";
+        setErrorMessage(displayError);
       }
-      setErrorMessage(displayError);
       setDrawdownPlan(null); // Ensure no old plan is shown
       setSubmitted(true); // To move to the results/error display area
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDismissError = () => {
+    setErrorMessage(null);
+    setIsInfeasibleError(false);
+    setReportStatus('idle');
+  };
+
+  const handleSendErrorReport = async () => {
+    if (!lastSubmittedPayload || reportStatus === 'sending' || reportStatus === 'sent') {
+      return;
+    }
+    setReportStatus('sending');
+    try {
+      await reportInfeasiblePlan(lastSubmittedPayload);
+      setReportStatus('sent');
+    } catch (err) {
+      console.error("Failed to send error report:", err);
+      setReportStatus('error');
     }
   };
   const handleAcceptTerms = () => {
@@ -281,12 +308,76 @@ function AppContent() {
           // Content to display when not loading and terms accepted
           (<>
             {errorMessage && (
-              <div className="p-4 m-4 bg-red-100 text-red-700 rounded text-center border border-red-300">
-                <strong>Error:</strong> {errorMessage}
-                <Button onClick={() => setErrorMessage(null)} size="sm" variant="destructive" className="ml-4 mt-2 sm:mt-0">
-                  Dismiss
-                </Button>
-              </div>
+              isInfeasibleError ? (
+                <div
+                  role="alert"
+                  className="p-6 m-4 bg-red-100 text-red-700 rounded text-center border border-red-300 space-y-3"
+                >
+                  <p>
+                    <strong>Error:</strong>&nbsp;&nbsp;No feasible plan found. Either your current assets and projected returns cannot support your desired spending or you have found an error in the website.
+                  </p>
+                  <p>
+                    Would you like to allow DrawdownCalc to keep the data you entered into the form so that this error can be investigated?
+                  </p>
+                  <p>
+                    If you would like to be contacted regarding this message email{' '}
+                    <a
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href="mailto:hubcity@drawdowncalc.com"
+                      className="underline"
+                    >
+                      hubcity@drawdowncalc.com
+                    </a>
+                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <Button
+                      type="button"
+                      onClick={handleSendErrorReport}
+                      size="sm"
+                      disabled={reportStatus === 'sending' || reportStatus === 'sent'}
+                    >
+                      {reportStatus === 'sending' ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                          Sending Data...
+                        </>
+                      ) : reportStatus === 'sent' ? (
+                        'Data Sent'
+                      ) : (
+                        'Send Data'
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={handleDismissError}
+                      size="sm"
+                      variant="destructive"
+                    >
+                      Dismiss
+                    </Button>
+                  </div>
+                  <div aria-live="polite">
+                    {reportStatus === 'sent' && (
+                      <p className="text-sm text-green-800 font-medium">
+                        Thank you. Your form data has been sent for investigation.
+                      </p>
+                    )}
+                    {reportStatus === 'error' && (
+                      <p className="text-sm text-red-800 font-medium">
+                        Unable to send your form data right now. Please try again later.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div role="alert" className="p-4 m-4 bg-red-100 text-red-700 rounded text-center border border-red-300">
+                  <strong>Error:</strong> {errorMessage}
+                  <Button type="button" onClick={handleDismissError} size="sm" variant="destructive" className="ml-4 mt-2 sm:mt-0">
+                    Dismiss
+                  </Button>
+                </div>
+              )
             )}
 
             {/* Regular content, shown if no error message is currently active */}

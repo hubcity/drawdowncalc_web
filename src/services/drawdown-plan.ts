@@ -285,6 +285,16 @@ export interface DrawdownPlanResponse {
   state?: StateTaxData;
 }
 
+export class DrawdownPlanError extends Error {
+  status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'DrawdownPlanError';
+    this.status = status;
+  }
+}
+
 // At the top of your file, or in a central config file
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || process.env.REACT_APP_API_URL || process.env.API_BASE_URL || 'http://localhost:5001';
 // The fallbacks ensure it works in various setups and defaults to localhost if no env var is set.
@@ -318,7 +328,7 @@ export async function calculateDrawdownPlan(payload: any): Promise<DrawdownPlanR
       // If parsing error JSON fails, stick with the HTTP status
       console.error("Could not parse error response JSON:", e);
     }
-    throw new Error(errorMessage);
+    throw new DrawdownPlanError(errorMessage, response.status);
   }
 
   const everything = await response.json();
@@ -392,4 +402,27 @@ export async function calculateDrawdownPlan(payload: any): Promise<DrawdownPlanR
     federal: federalData,
     state: rawData.state,
   };
+}
+
+/**
+ * Sends the user's submitted calculation payload to the backend so an
+ * infeasible-plan or server error (422 / 500) can be investigated.
+ */
+export async function reportInfeasiblePlan(payload: any): Promise<void> {
+  const reportUrl = `${API_BASE_URL}/report-error`;
+
+  const response = await fetch(reportUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw new DrawdownPlanError(
+      `HTTP error! status: ${response.status} from ${reportUrl}`,
+      response.status
+    );
+  }
 }

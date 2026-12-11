@@ -16,7 +16,7 @@ export function PrivacyContent() {
         The next time you visit DrawdownCalc you will need to fill out the form again.
       </p>
       <p className="mb-3">
-        If DrawdownCalc adds a “Remember Me” option or similar functionality in the future it will be opt-in; that is, the user will have to check a box or press a button to allow DrawdownCalc to store their information. In that case the information on this page will be updated.
+        If DrawdownCalc encounters an error when trying to calculate your drawdown plan you will be given the option to send the data from your form to DrawdownCalc so that the error can be investigated.
       </p>
     </div>
   );
