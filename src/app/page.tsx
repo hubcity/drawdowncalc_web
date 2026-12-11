@@ -319,22 +319,12 @@ function AppContent() {
                   <p>
                     Would you like to allow DrawdownCalc to keep the data you entered into the form so that this error can be investigated?
                   </p>
-                  <p>
-                    If you would like to be contacted regarding this message email{' '}
-                    <a
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      href="mailto:hubcity@drawdowncalc.com"
-                      className="underline"
-                    >
-                      hubcity@drawdowncalc.com
-                    </a>
-                  </p>
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
                     <Button
                       type="button"
                       onClick={handleSendErrorReport}
                       size="sm"
+                      variant="destructive"
                       disabled={reportStatus === 'sending' || reportStatus === 'sent'}
                     >
                       {reportStatus === 'sending' ? (
@@ -352,7 +342,6 @@ function AppContent() {
                       type="button"
                       onClick={handleDismissError}
                       size="sm"
-                      variant="destructive"
                     >
                       Dismiss
                     </Button>
@@ -369,6 +358,17 @@ function AppContent() {
                       </p>
                     )}
                   </div>
+                  <p>
+                    If you would like to be contacted regarding this message email{' '}
+                    <a
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      href="mailto:hubcity@drawdowncalc.com"
+                      className="underline"
+                    >
+                      hubcity@drawdowncalc.com
+                    </a>
+                  </p>
                 </div>
               ) : (
                 <div role="alert" className="p-4 m-4 bg-red-100 text-red-700 rounded text-center border border-red-300">
