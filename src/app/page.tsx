@@ -63,7 +63,7 @@ function AppContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isInfeasibleError, setIsInfeasibleError] = useState<boolean>(false);
   const [lastSubmittedPayload, setLastSubmittedPayload] = useState<Record<string, unknown> | null>(null);
-  const [reportStatus, setReportStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [reportStatus, setReportStatus] = useState<'idle' | 'sending' | 'error'>('idle');
   const pageRef = useRef<HTMLDivElement>(null);
 
   const { setOpen, toggleSidebar } = useSidebar();
@@ -202,13 +202,13 @@ function AppContent() {
   };
 
   const handleSendErrorReport = async () => {
-    if (!lastSubmittedPayload || reportStatus === 'sending' || reportStatus === 'sent') {
+    if (!lastSubmittedPayload || reportStatus === 'sending') {
       return;
     }
     setReportStatus('sending');
     try {
       await reportInfeasiblePlan(lastSubmittedPayload);
-      setReportStatus('sent');
+      handleDismissError();
     } catch (err) {
       console.error("Failed to send error report:", err);
       setReportStatus('error');
@@ -325,17 +325,15 @@ function AppContent() {
                       onClick={handleSendErrorReport}
                       size="sm"
                       variant="destructive"
-                      disabled={reportStatus === 'sending' || reportStatus === 'sent'}
+                      disabled={reportStatus === 'sending'}
                     >
                       {reportStatus === 'sending' ? (
                         <>
                           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
                           Sending Data...
                         </>
-                      ) : reportStatus === 'sent' ? (
-                        'Data Sent'
                       ) : (
-                        'Send Data'
+                        'Yes, keep the data'
                       )}
                     </Button>
                     <Button
@@ -343,15 +341,10 @@ function AppContent() {
                       onClick={handleDismissError}
                       size="sm"
                     >
-                      Dismiss
+                      No, just clear this message
                     </Button>
                   </div>
                   <div aria-live="polite">
-                    {reportStatus === 'sent' && (
-                      <p className="text-sm text-green-800 font-medium">
-                        Thank you. Your form data has been sent for investigation.
-                      </p>
-                    )}
                     {reportStatus === 'error' && (
                       <p className="text-sm text-red-800 font-medium">
                         Unable to send your form data right now. Please try again later.
